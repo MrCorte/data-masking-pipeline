@@ -17,31 +17,31 @@ with psycopg.connect(
     dbname=os.environ["SOURCE_DB"],
 ) as conn, conn.cursor() as cur:
     cur.execute("""
-        DROP TABLE IF EXISTS ordini, clienti;
-        CREATE TABLE clienti (
+        DROP TABLE IF EXISTS orders, customers;
+        CREATE TABLE customers (
             id SERIAL PRIMARY KEY,
-            nome TEXT, cognome TEXT, email TEXT,
-            codice_fiscale TEXT, telefono TEXT, iban TEXT,
-            data_nascita DATE, citta TEXT
+            first_name TEXT, last_name TEXT, email TEXT,
+            tax_code TEXT, phone TEXT, mobile TEXT, iban TEXT,
+            birth_date DATE, city TEXT
         );
-        CREATE TABLE ordini (
+        CREATE TABLE orders (
             id SERIAL PRIMARY KEY,
-            cliente_id INT REFERENCES clienti(id),
-            importo NUMERIC(10,2), data_ordine DATE
+            customer_id INT REFERENCES customers(id),
+            amount NUMERIC(10,2), order_date DATE
         );
     """)
     ids = []
     for _ in range(1000):
         cur.execute(
-            "INSERT INTO clienti (nome, cognome, email, codice_fiscale, telefono, iban, data_nascita, citta) "
+            "INSERT INTO customers (first_name, last_name, email, tax_code, phone, iban, birth_date, city) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (fake.first_name(), fake.last_name(), fake.email(), fake.ssn(),
              fake.phone_number(), fake.iban(), fake.date_of_birth(minimum_age=18, maximum_age=85), fake.city()),
         )
         ids.append(cur.fetchone()[0])
     cur.executemany(
-        "INSERT INTO ordini (cliente_id, importo, data_ordine) VALUES (%s, %s, %s)",
+        "INSERT INTO orders (customer_id, amount, order_date) VALUES (%s, %s, %s)",
         [(random.choice(ids), round(random.uniform(5, 500), 2), fake.date_between("-2y", "today"))
          for _ in range(5000)],
     )
-print("Fatto: 1000 clienti e 5000 ordini")
+print("Done: 1000 customers and 5000 orders")

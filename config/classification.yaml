@@ -1,0 +1,18 @@
+tables:
+  customers:
+    id:         {level: none,   technique: keep}
+    first_name: {level: high,   technique: fake}
+    last_name:  {level: high,   technique: fake}
+    email:      {level: high,   technique: hmac}
+    tax_code:   {level: high,   technique: hmac}
+    phone:      {level: high,   technique: fake}
+    mobile:     {level: high,   technique: fake}
+    iban:       {level: high,   technique: truncate}
+    birth_date: {level: medium, technique: generalize}
+    # accepted risk: small towns + birth_date can re-identify a person
+    city:       {level: medium, technique: keep}
+  orders:
+    id:          {level: none, technique: keep}
+    customer_id: {level: none, technique: keep}
+    amount:      {level: low,  technique: keep}
+    order_date:  {level: low,  technique: keep}

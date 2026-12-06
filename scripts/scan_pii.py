@@ -10,19 +10,19 @@ load_dotenv()
 
 PATTERNS = {
     "email": re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I),
-    "codice_fiscale": re.compile(r"^[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]$", re.I),
+    "tax_code": re.compile(r"^[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]$", re.I),
     "iban": re.compile(r"^IT\d{2}[A-Z]\d{10}[0-9A-Z]{12}$", re.I),
-    "telefono": re.compile(r"^\+?[\d\s\-()]{8,}$"),
+    "phone": re.compile(r"^\+?[\d\s\-()]{8,}$"),
 }
-NAME_HINTS = ("nome", "cognome", "mail", "telefono", "cellulare",
-              "fiscale", "iban", "indirizzo", "nascita")
+NAME_HINTS = ("name", "mail", "phone", "mobile",
+              "tax", "iban", "address", "birth")
 
 
 def main():
-    with open("config/classificazione.yaml") as f:
-        config = yaml.safe_load(f)["tabelle"]
+    with open("config/classification.yaml") as f:
+        config = yaml.safe_load(f)["tables"]
 
-    problemi = 0
+    problems = 0
     with psycopg.connect(
         host="localhost",
         port=os.environ["SOURCE_PORT"],
@@ -36,32 +36,32 @@ def main():
             "WHERE table_schema = 'public' "
             "ORDER BY table_name, ordinal_position"
         )
-        for tabella, colonna, tipo in cur.fetchall():
-            indizi = []
-            if any(h in colonna.lower() for h in NAME_HINTS):
-                indizi.append("nome della colonna")
-            if tipo in ("text", "character varying"):
+        for table, column, dtype in cur.fetchall():
+            hints = []
+            if any(h in column.lower() for h in NAME_HINTS):
+                hints.append("column name")
+            if dtype in ("text", "character varying"):
                 cur.execute(
                     sql.SQL("SELECT {c} FROM {t} WHERE {c} IS NOT NULL LIMIT 100").format(
-                        c=sql.Identifier(colonna), t=sql.Identifier(tabella)
+                        c=sql.Identifier(column), t=sql.Identifier(table)
                     )
                 )
-                valori = [r[0] for r in cur.fetchall()]
-                for nome, regex in PATTERNS.items():
-                    if valori and sum(bool(regex.match(v)) for v in valori) / len(valori) >= 0.8:
-                        indizi.append(f"valori tipo {nome}")
+                values = [r[0] for r in cur.fetchall()]
+                for name, regex in PATTERNS.items():
+                    if values and sum(bool(regex.match(v)) for v in values) / len(values) >= 0.8:
+                        hints.append(f"values look like {name}")
 
-            regola = config.get(tabella, {}).get(colonna)
-            if regola is None:
-                print(f"[NON CLASSIFICATA] {tabella}.{colonna} {indizi}")
-                problemi += 1
-            elif indizi and regola["livello"] in ("nessuno", "basso"):
-                print(f"[SOSPETTA] {tabella}.{colonna} è '{regola['livello']}' ma: {', '.join(indizi)}")
-                problemi += 1
+            rule = config.get(table, {}).get(column)
+            if rule is None:
+                print(f"[UNCLASSIFIED] {table}.{column} {hints}")
+                problems += 1
+            elif hints and rule["level"] in ("none", "low"):
+                print(f"[SUSPICIOUS] {table}.{column} is '{rule['level']}' but: {', '.join(hints)}")
+                problems += 1
             else:
-                print(f"[OK] {tabella}.{colonna}: {regola['livello']} -> {regola['tecnica']}")
+                print(f"[OK] {table}.{column}: {rule['level']} -> {rule['technique']}")
 
-    sys.exit(1 if problemi else 0)
+    sys.exit(1 if problems else 0)
 
 
 if __name__ == "__main__":
