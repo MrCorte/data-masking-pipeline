@@ -21,7 +21,7 @@ with psycopg.connect(
         CREATE TABLE clienti (
             id SERIAL PRIMARY KEY,
             nome TEXT, cognome TEXT, email TEXT,
-            codice_fiscale TEXT, telefono TEXT,
+            codice_fiscale TEXT, telefono TEXT, iban TEXT,
             data_nascita DATE, citta TEXT
         );
         CREATE TABLE ordini (
@@ -33,10 +33,10 @@ with psycopg.connect(
     ids = []
     for _ in range(1000):
         cur.execute(
-            "INSERT INTO clienti (nome, cognome, email, codice_fiscale, telefono, data_nascita, citta) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            "INSERT INTO clienti (nome, cognome, email, codice_fiscale, telefono, iban, data_nascita, citta) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
             (fake.first_name(), fake.last_name(), fake.email(), fake.ssn(),
-             fake.phone_number(), fake.date_of_birth(minimum_age=18, maximum_age=85), fake.city()),
+             fake.phone_number(), fake.iban(), fake.date_of_birth(minimum_age=18, maximum_age=85), fake.city()),
         )
         ids.append(cur.fetchone()[0])
     cur.executemany(

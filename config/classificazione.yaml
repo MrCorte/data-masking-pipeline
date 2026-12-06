@@ -1,0 +1,17 @@
+tabelle:
+  clienti:
+    id:             {livello: nessuno, tecnica: mantieni}
+    nome:           {livello: alto,    tecnica: falso}
+    cognome:        {livello: alto,    tecnica: falso}
+    email:          {livello: alto,    tecnica: hmac}
+    codice_fiscale: {livello: alto,    tecnica: hmac}
+    telefono:       {livello: alto,    tecnica: falso}
+    cellulare:      {livello: alto,    tecnica: falso}
+    iban:           {livello: alto,    tecnica: tronca}
+    data_nascita:   {livello: medio,   tecnica: generalizza}
+    citta:          {livello: medio,   tecnica: mantieni}
+  ordini:
+    id:          {livello: nessuno, tecnica: mantieni}
+    cliente_id:  {livello: nessuno, tecnica: mantieni}
+    importo:     {livello: basso,   tecnica: mantieni}
+    data_ordine: {livello: basso,   tecnica: mantieni}
