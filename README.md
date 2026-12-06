@@ -135,12 +135,34 @@ Use `python -m ...` for the modules so Python finds the `masking` package. Runni
 ├── .env.example                placeholders only; copy to .env
 ├── config/classification.yaml  level and technique per column
 ├── masking/techniques.py       the masking functions
+├── backup/pq.py                ML-KEM-768 + AES-256-GCM encryption
 └── scripts/
     ├── seed.py                 creates fake source data
     ├── scan_pii.py             classification checker
     ├── demo_masking.py         shows masking on 3 rows
-    └── pipeline.py             source -> mask -> target
+    ├── pipeline.py             source -> mask -> target
+    └── pq_keygen.py, pq_backup.py, pq_restore.py   encrypted backups
 ```
+
+## Post-quantum encrypted backups
+
+`backup/pq.py` encrypts database dumps with a hybrid scheme:
+
+- **ML-KEM-768** (FIPS 203, post-quantum) uses the **public** key to produce a 32-byte shared secret plus an encapsulated "package". Only the holder of the **private** key can open the package and get the same secret.
+- **HKDF-SHA256** derives an AES-256 key from that secret, and **AES-256-GCM** encrypts the dump. GCM authenticates the data and the file header: changing a single bit makes decryption fail instead of returning altered data.
+- Making a backup needs only the public key, so a compromised backup machine cannot read any backup.
+
+File format: `PQBK1` | KEM package length | ML-KEM package | nonce | ciphertext + GCM tag. A fresh random nonce means two backups of the same data differ.
+
+Prerequisites: `liboqs-python` compiles liboqs on first import (about 1-3 minutes), so you need `cmake` and a C compiler (macOS: `xcode-select --install` and `brew install cmake`; Linux: `sudo apt install cmake gcc make`).
+
+```bash
+python -m scripts.pq_keygen                                        # creates keys/backup.pub and keys/backup.key (mode 600)
+python -m scripts.pq_backup                                        # encrypted dump of the source DB -> backups/*.pqbk
+python -m scripts.pq_restore backups/<file>.pqbk restored.sql      # needs the private key
+```
+
+`keys/`, `backups/` and `*.sql` are git-ignored. The keygen script refuses to overwrite an existing private key.
 
 ## Known limitations
 
@@ -151,3 +173,7 @@ Use `python -m ...` for the modules so Python finds the `masking` package. Runni
 - **Table order is hardcoded** in `TABLE_ORDER` in `scripts/pipeline.py`; a new table must be added there and in the YAML.
 - **The scanner only reads the `public` schema** and checks the first 100 values per text column.
 - **Key management:** losing `MASKING_KEY` means the masked values cannot be reproduced; leaking it weakens the pseudonymization. Changing it changes every masked value.
+- **Backups are encrypted fully in memory**, which is fine for small databases. Large dumps would need chunked encryption.
+- **Backups use ML-KEM only.** Real systems use the hybrid form ML-KEM + X25519, as TLS does, so you stay protected even if a flaw is found in the new algorithm. A good future improvement.
+- **liboqs is a research library.** Open Quantum Safe positions it for experiments and prototypes, not production.
+- **If you lose `keys/backup.key`, you lose every backup.** In practice the private key belongs offline, separate from the backups.
