@@ -2,3 +2,4 @@ faker
 psycopg[binary]
 python-dotenv
 pyyaml
+pytest
