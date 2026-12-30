@@ -52,7 +52,7 @@ Implemented in `masking/techniques.py`:
 | `hmac` | HMAC-SHA256 with the secret key, first 16 hex chars (emails become `user_<hash>@example.invalid`) | email, tax code |
 | `fake` | realistic fake value, seeded from the HMAC of the original | names, phone numbers |
 | `truncate` | keeps the first 2 and last 4 characters, masks the middle; values shorter than 12 characters become all asterisks | IBAN |
-| `generalize` | birth date becomes January 1st of the same year | birth date |
+| `generalize` | birth date becomes January 1st of the first year of its 5-year band (`1987-07-23` becomes `1985-01-01`) | birth date |
 
 Why HMAC and not a plain hash: with few possible inputs (all valid tax codes, all phone numbers) an attacker can hash every candidate and compare. HMAC mixes in a secret key, so that attack needs the key. It is also **deterministic**: the same input and key always give the same output, so joins between tables keep working and the pipeline can be rerun.
 
@@ -166,8 +166,8 @@ python -m scripts.pq_restore backups/<file>.pqbk restored.sql      # needs the p
 
 ## Known limitations
 
-- **`city` is kept as is** (accepted risk). Combined with birth year, small towns can still re-identify a person.
-- **`generalize` keeps the exact year**; wider bands (5 or 10 years) would reduce the risk.
+- **`city` is kept as is** (accepted risk). Combined with the 5-year birth band, small towns can still re-identify a person.
+- **`generalize` keeps the 5-year band of birth** (1985-1989, 1990-1994, ...); wider bands (10 years) would reduce the risk further.
 - **`fake` can give the same fake name to two different people.** Do not use it on columns that must stay unique.
 - **`truncate` leaves the last 4 characters of the IBAN visible.**
 - **Table order is hardcoded** in `TABLE_ORDER` in `scripts/pipeline.py`; a new table must be added there and in the YAML.
