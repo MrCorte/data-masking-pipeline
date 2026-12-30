@@ -67,7 +67,7 @@ def truncate(value, column):
 def generalize(value, column):
     if value is None:
         return None
-    return date(value.year, 1, 1)
+    return date(max(1, value.year - value.year % 5), 1, 1)  # there is no year 0
 
 
 TECHNIQUES = {
