@@ -1,0 +1,32 @@
+# Ripete la prova dei lavori della factory. Script e regole arrivano dal ramo base, non dalla PR.
+name: factory
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # Dipendenze e database li preparano i comandi di factory.toml.
+      - uses: actions/cache@v4
+        with:
+          path: ~/_oqs
+          key: liboqs-${{ runner.os }}-0.16
+      - name: Script dal ramo base
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          mkdir "$RUNNER_TEMP/factory"
+          for name in common prove risk ci; do
+            git show "origin/$BASE:.github/factory/$name.py" > "$RUNNER_TEMP/factory/$name.py"
+          done
+      - run: python "$RUNNER_TEMP/factory/ci.py"

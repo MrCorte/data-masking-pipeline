@@ -1,0 +1,11 @@
+base = "main"
+prepara = "docker info >/dev/null && python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt"
+test_uno = "sh .github/factory/with-db.sh .venv/bin/python -m pytest {file}"
+controlli = [
+  "sh .github/factory/with-db.sh sh -c '.venv/bin/python scripts/scan_pii.py && .venv/bin/python -m pytest'",
+]
+misura = "sh .github/factory/with-db.sh env PYTHONPATH=. .venv/bin/python {file}"
+cartelle_test = ["tests/"]
+rischio_alto = ["masking/", "backup/", "config/", "scripts/", "docker-compose.yml", ".env.example", ".gitignore"]
+merge_automatico = "medio"
+controlli_ci = ["test"]
