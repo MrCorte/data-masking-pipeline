@@ -54,6 +54,22 @@ def _clean(text):
     return text
 
 
+def read_diff(root, base, sha, limit):
+    """La modifica, oppure None se supera il limite in byte: oltre quel punto non viene nemmeno letta."""
+    with tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(["git", "diff", "--no-ext-diff", "--no-textconv", "--no-renames", base, sha],
+                                   cwd=root, env=common.clean_env(), stdout=subprocess.PIPE, stderr=errors)
+        with process:
+            data = process.stdout.read(limit + 1)
+            if len(data) > limit:
+                process.kill()
+                return None
+        if process.returncode:
+            errors.seek(0)
+            raise FactoryError(f"git diff: {errors.read(2000).decode('utf-8', 'replace').strip()}")
+    return data.decode("utf-8", "replace")
+
+
 def _export(root, sha, target):
     """Il codice della PR come semplici file."""
     data = subprocess.run(["git", "archive", "--format=tar", sha], cwd=root, env=common.clean_env(), capture_output=True, check=True).stdout
@@ -107,8 +123,8 @@ def review(root, event, gh, claude=run_claude):
     status("pending", "Revisione in corso")
     try:
         base = git("merge-base", pr["base"]["sha"], sha, cwd=root)
-        diff = git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", base, sha, cwd=root)
-        if len(diff) > MAX_DIFF:
+        diff = read_diff(root, base, sha, MAX_DIFF)
+        if diff is None:
             status("failure", "Modifica troppo grande per essere riletta")
             return 1
         issue = json.loads(gh("api", f"repos/{repo}/issues/{job[1]}"))
