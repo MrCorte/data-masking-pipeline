@@ -91,13 +91,25 @@ def run_claude(folder, env):
         raise FactoryError("Claude Code non è installato") from error
     except subprocess.TimeoutExpired as error:
         raise FactoryError(f"revisione non finita in {MINUTES} minuti") from error
+    if not result.stdout.strip():
+        raise FactoryError(f"Claude Code è uscito con codice {result.returncode}: {' '.join(result.stderr.split())[:200]}")
     return result.stdout
+
+
+def check_token():
+    token = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or ""
+    if not token.strip():
+        raise FactoryError("manca il secret CLAUDE_CODE_OAUTH_TOKEN")
+    if token.split() != [token]:
+        raise FactoryError("il secret CLAUDE_CODE_OAUTH_TOKEN contiene spazi o a capo: va copiato su una riga sola")
 
 
 def verdict(raw):
     """Solo un giudizio completo e coerente vale. Tutto il resto è un errore, quindi rosso."""
     try:
         data = json.loads(raw)
+        if data["is_error"] and data.get("api_error_status"):
+            raise FactoryError(f"Claude ha risposto {data['api_error_status']}: {str(data.get('result'))[:200]}")
         answer = data["structured_output"]
         outcome, notes = answer["esito"], [(str(n["file"]), int(n["riga"]), str(n["problema"])) for n in answer["note"]]
         remarks = [str(text) for text in answer.get("osservazioni") or []]
@@ -122,6 +134,7 @@ def review(root, event, gh, claude=run_claude):
 
     status("pending", "Revisione in corso")
     try:
+        check_token()
         base = git("merge-base", pr["base"]["sha"], sha, cwd=root)
         diff = read_diff(root, base, sha, MAX_DIFF)
         if diff is None:
