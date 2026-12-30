@@ -51,7 +51,7 @@ Implemented in `masking/techniques.py`:
 | `keep` | leaves the value unchanged | IDs, amounts, dates, city |
 | `hmac` | HMAC-SHA256 with the secret key, first 16 hex chars (emails become `user_<hash>@example.invalid`) | email, tax code |
 | `fake` | realistic fake value, seeded from the HMAC of the original | names, phone numbers |
-| `truncate` | keeps the first 2 and last 4 characters, masks the middle | IBAN |
+| `truncate` | keeps the first 2 and last 4 characters, masks the middle; values shorter than 12 characters become all asterisks | IBAN |
 | `generalize` | birth date becomes January 1st of the same year | birth date |
 
 Why HMAC and not a plain hash: with few possible inputs (all valid tax codes, all phone numbers) an attacker can hash every candidate and compare. HMAC mixes in a secret key, so that attack needs the key. It is also **deterministic**: the same input and key always give the same output, so joins between tables keep working and the pipeline can be rerun.
