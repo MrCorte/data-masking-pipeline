@@ -8,4 +8,4 @@ misura = "sh .github/factory/with-db.sh env PYTHONPATH=. .venv/bin/python {file}
 cartelle_test = ["tests/"]
 rischio_alto = ["masking/", "backup/", "config/", "scripts/", "docker-compose.yml", ".env.example", ".gitignore"]
 merge_automatico = "medio"
-controlli_ci = ["test"]
+controlli_ci = ["test", "revisione"]
