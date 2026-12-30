@@ -15,6 +15,9 @@ from masking import techniques as t
         (date(1984, 2, 29), date(1980, 1, 1)),  # leap day, last year of a band
         (date(2000, 6, 15), date(2000, 1, 1)),
         (date(1999, 6, 15), date(1995, 1, 1)),
+        (date(1, 1, 1), date(1, 1, 1)),  # placeholder date: there is no year 0
+        (date(4, 12, 31), date(1, 1, 1)),  # last year of the shortened first band
+        (date(5, 1, 1), date(5, 1, 1)),
     ],
 )
 def test_generalize_returns_first_day_of_five_year_band(birth_date, expected):
