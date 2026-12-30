@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import os
 from datetime import date
+from functools import lru_cache
 
 from faker import Faker
 
@@ -40,12 +41,19 @@ GENERATORS = {
 }
 
 
+# keyed by the HMAC, not the original: a new MASKING_KEY applies at once and
+# originals are not kept in memory. Bounded, because phone numbers rarely repeat.
+@lru_cache(maxsize=8192)
+def _generate(seed, column):
+    _fake.seed_instance(int(seed, 16))
+    return GENERATORS[column](_fake)
+
+
 def fake(value, column):
     if value is None:
         return None
     # seed derived from the HMAC: same original value -> same fake value
-    _fake.seed_instance(int(_hmac(value)[:16], 16))
-    return GENERATORS[column](_fake)
+    return _generate(_hmac(value)[:16], column)
 
 
 def truncate(value, column):
