@@ -51,6 +51,8 @@ def fake(value, column):
 def truncate(value, column):
     if value is None:
         return None
+    if len(value) < 12:
+        return "*" * len(value)
     return value[:2] + "*" * (len(value) - 6) + value[-4:]
 
 
